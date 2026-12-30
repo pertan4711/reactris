@@ -24,7 +24,65 @@ test("initWall fills only the bottom rows", () => {
   });
   const rows = w.getWall();
   expect(rows.slice(0, 3).flat().every((b) => b === E)).toBe(true);
-  expect(rows.slice(3).flat().every((b) => b !== E)).toBe(true);
+  for (const row of rows.slice(3)) {
+    expect(row.filter((b) => b === E)).toHaveLength(1);
+  }
+});
+
+test("a dense starting wall leaves a gap in every obstacle row", () => {
+  const w = new wall({
+    numColumns: 4,
+    numRows: 5,
+    initWallHeight: 3,
+    initWallPropability: 0,
+    random: () => 0.99,
+  });
+  for (const row of w.getWall().slice(2)) {
+    expect(row).toHaveLength(4);
+    expect(row[3]).toBe(E);
+  }
+  expect(w.check4CompletedRows()).toBe(0);
+});
+
+test("reset leaves no completed rows even when every cell rolls a brick", () => {
+  const w = emptyWall(4, 4);
+  w.random = () => 0.25;
+  w.reset(2);
+  for (const row of w.getWall().slice(2)) {
+    expect(row[1]).toBe(E);
+    expect(row.filter((b) => b !== E)).toHaveLength(3);
+  }
+  expect(w.check4CompletedRows()).toBe(0);
+});
+
+test.each([0, 1])("a %i-column wall keeps its width when random returns 1", (numColumns) => {
+  const random = jest.fn(() => 1);
+  const w = new wall({
+    numColumns,
+    numRows: 2,
+    initWallHeight: 2,
+    initWallPropability: 0,
+    random,
+  });
+  for (const row of w.getWall()) {
+    expect(row).toEqual(Array(numColumns).fill(E));
+  }
+  if (numColumns === 0) expect(random).not.toHaveBeenCalled();
+  expect(w.check4CompletedRows()).toBe(0);
+});
+
+test("a row with a gap keeps its original bricks without another random draw", () => {
+  const rolls = [0.9, 0.5, 0.1, 0.9, 0.5];
+  const random = jest.fn(() => rolls.shift()!);
+  const w = new wall({
+    numColumns: 3,
+    numRows: 1,
+    initWallHeight: 1,
+    initWallPropability: 0.2,
+    random,
+  });
+  expect(w.getWall()[0].map((b) => b !== E)).toEqual([true, false, true]);
+  expect(random).toHaveBeenCalledTimes(5);
 });
 
 test("a completed row is removed and rows above move down", () => {
