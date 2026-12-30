@@ -57,6 +57,10 @@ export default class wall {
             )
           : row.push(emptyWallBrick);
       }
+      if (columns > 0 && !row.includes(emptyWallBrick)) {
+        const index = Math.floor(this.random() * columns);
+        row[Math.max(0, Math.min(index, columns - 1))] = emptyWallBrick;
+      }
       tempWall.push(row);
     }
 
